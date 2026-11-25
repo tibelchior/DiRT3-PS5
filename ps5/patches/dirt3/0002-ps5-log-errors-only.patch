@@ -1,0 +1,66 @@
+--- a/platform/sdl/sdl_main.cpp	2026-11-19 14:46:11
++++ b/platform/sdl/sdl_main.cpp	2026-11-19 14:46:20
+@@ -478,6 +478,45 @@
+ #endif
+ }
+ 
++#if defined(__PROSPERO__)
++// The title's log keeps only errors: DXVK and runtime lines with "err"/"fail"/..., and the whole of a
++// crash or fatal report (its register and stack lines follow it). An empty file named "verbose" in the
++// data folder keeps everything, as before.
++bool g_log_all = false;
++void log_errors_only(const char* data, size_t size, std::string& out) {
++    static std::string partial;
++    static bool in_report = false;
++    partial.append(data, size);
++    size_t from = 0;
++    for (size_t nl; (nl = partial.find('\n', from)) != std::string::npos; from = nl + 1) {
++        const std::string line = partial.substr(from, nl - from);
++        bool keep = false;
++        if (line.find("CRASH") != std::string::npos || line.find("crash at") != std::string::npos ||
++            line.find("FATAL") != std::string::npos || line.find("quitting (") != std::string::npos ||
++            line.find("ExitProcess(") != std::string::npos) {
++            in_report = keep = true;
++        } else if (in_report && (line.empty() || line[0] == ' ' || line.rfind("[rt]", 0) == 0)) {
++            keep = true;
++        } else {
++            in_report = false;
++            std::string low = line;
++            for (char& ch : low) ch = char(std::tolower(static_cast<unsigned char>(ch)));
++            for (const char* word : {"error", "err:", "fail", "cannot", "not implemented", "unimplemented", "abort", "invalid", "game folder"})
++                if (low.find(word) != std::string::npos) {
++                    keep = true;
++                    break;
++                }
++        }
++        if (keep) {
++            out += line;
++            out += '\n';
++        }
++    }
++    partial.erase(0, from);
++    if (partial.size() > 8192) partial.clear();  // a line that never ends
++}
++#endif
++
+ // Copies everything written to stderr (our log, fatal errors with guest
+ // registers, DXVK) into <data>/dirt3.log as well: on iOS the console is gone
+ // unless a debugger is attached.
+@@ -508,6 +547,7 @@
+         }
+         dup2(fds[1], fd);
+         close(fds[1]);
++        g_log_all = std::filesystem::exists(path.substr(0, path.rfind('/')) + "/verbose");
+         static int copy_fds[2];
+         copy_fds[0] = fds[0];
+         copy_fds[1] = file;
+@@ -521,7 +561,8 @@
+             for (;;) {
+                 const ssize_t n = read(copy_fds[0], buf, sizeof buf);
+                 if (n <= 0) break;
+-                held.append(buf, size_t(n));
++                if (g_log_all) held.append(buf, size_t(n));
++                else log_errors_only(buf, size_t(n), held);
+                 urgent = urgent || held.find("CRASH") != std::string::npos || held.find("quitting (") != std::string::npos || held.find("ExitProcess(") != std::string::npos || held.find("FATAL") != std::string::npos;
+                 const auto now = std::chrono::steady_clock::now();
+                 if (!urgent && now - start > std::chrono::seconds(30) && now - last_write < std::chrono::seconds(30) &&
