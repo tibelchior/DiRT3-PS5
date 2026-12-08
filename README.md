@@ -18,8 +18,9 @@ the PS5 port adds on top of the recompilation:
 - **PlayStation button glyphs** in the menus (Cross, Circle, Square, Triangle, L1/R1/L2/R2, Options,
   touch pad, L/R).
 - **Profile name entry** with an on-screen keyboard (the game's Games for Windows Live keyboard is replaced).
-- **A STATS row in Graphics** (under Multisampling) that shows DXVK's overlay: frame rate, frame-time graph,
-  draw calls, pipelines.
+- **A performance panel**, on L3 + R3 (both sticks together) or the **STATS row in Graphics** (under Multisampling):
+  frame rate, frame time, CPU and GPU time and their graphs over the last 10 s. CPU is the game's presenting thread; GPU is the part of each frame in which DXVK's GPU queue had work. The row does not
+  follow what L3 + R3 does.
 - **First start without a crash:** the settings files the game writes on its first run are seeded for the
   console's GPU, at the native 2560x1440.
 - **No Steam Cloud:** the game's cloud upload code (it crashed after a race) is switched off.

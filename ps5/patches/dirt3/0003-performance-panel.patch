@@ -1,0 +1,56 @@
+--- a/shims/d3d9/bridge.cpp	2026-11-19 12:56:56
++++ b/shims/d3d9/bridge.cpp	2026-12-08 21:14:12
+@@ -41,6 +41,10 @@
+ #include "capture.h"
+ #include "conformance.h"
+ 
++#if defined(__PROSPERO__)
++extern "C" void dirt3_ps5_panel_frame();  // the performance panel (platform/ps5/ps5_vulkan.cpp)
++#endif
++
+ namespace shim {
+ void* host_window(uint32_t hwnd);
+ }
+@@ -1280,6 +1284,9 @@
+     }
+ #ifdef DIRT3_TOUCH_CONTROLLER
+     if (self) platform::touch::present_d3d9(self);
++#endif
++#if defined(__PROSPERO__)
++    dirt3_ps5_panel_frame();
+ #endif
+     const HRESULT hr = self ? self->Present(a.ptr<const RECT>(1), a.ptr<const RECT>(2), nullptr,
+                                             a.ptr<const RGNDATA>(4))
+@@ -1297,6 +1304,9 @@
+         IDirect3DDevice9* device=nullptr;
+         if (SUCCEEDED(self->GetDevice(&device))) { platform::touch::present_d3d9(device,self); device->Release(); }
+     }
++#endif
++#if defined(__PROSPERO__)
++    dirt3_ps5_panel_frame();
+ #endif
+     const HRESULT hr = self ? self->Present(a.ptr<const RECT>(1), a.ptr<const RECT>(2), nullptr,
+                                             a.ptr<const RGNDATA>(4), a[5])
+--- a/shims/d3d11/bridge.cpp	2026-12-08 21:14:12
++++ b/shims/d3d11/bridge.cpp	2026-12-08 21:14:12
+@@ -36,6 +36,10 @@
+ #include "perf_stats.h"
+ #include "../input/touch_d3d11.h"
+ 
++#if defined(__PROSPERO__)
++extern "C" void dirt3_ps5_panel_frame();  // the performance panel (platform/ps5/ps5_vulkan.cpp)
++#endif
++
+ namespace shim {
+ void* host_window(uint32_t hwnd);
+ }
+@@ -1032,6 +1036,9 @@
+ #ifdef DIRT3_TOUCH_CONTROLLER
+     if (!(a[2] & DXGI_PRESENT_TEST)) platform::touch::present_d3d11(self);
+ #endif
++#if defined(__PROSPERO__)
++    if (!(a[2] & DXGI_PRESENT_TEST)) dirt3_ps5_panel_frame();
++#endif
+     const HRESULT hr = self ? self->Present(a[1], a[2]) : E_INVALIDARG;
+ #if defined(DIRT3_D3D11_DXVK) && defined(__SWITCH__)
+     if (timing) profile_dx11_frame(self, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - present_start).count());

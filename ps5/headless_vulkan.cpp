@@ -41,3 +41,9 @@ int keyboard_state(char*, int, int*, int*) { return 0; }
 
 extern "C" void dirt3_ps5_set_output(uint32_t, uint32_t) {}
 extern "C" bool dirt3_ps5_output_size(uint32_t*, uint32_t*) { return false; }
+
+// The performance panel is the installed title's (platform/ps5/ps5_vulkan.cpp).
+extern "C" void pp_show(int) {}
+extern "C" int pp_visible() { return 0; }
+extern "C" void dirt3_ps5_panel_frame() {}
+extern "C" void dirt3_ps5_panel_present(uint64_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t) {}
